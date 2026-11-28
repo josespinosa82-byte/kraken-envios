@@ -3,11 +3,13 @@ import { Env } from "./config";
 import { HERRAMIENTAS } from "./tools";
 
 const VERSIONES = ["2025-06-18", "2025-03-26", "2024-11-05"];
-const INFO = { name: "kraken-envios", title: "Kraken · Envíos", version: "1.0.0" };
+const INFO = { name: "kraken-envios", title: "Kraken · Envíos", version: "1.1.0" };
 const INSTRUCCIONES =
   "Conector de envíos de Kraken: pedidos de kraken-sport.com (WooCommerce), guías de Mienvío e impresión en la Zebra ZD420. " +
   "Flujo: pedidos_pendientes → cotizar_envio → mostrar tarifa al usuario y esperar su sí → generar_guia(confirmado=true) → la etiqueta se imprime sola. " +
-  "Generar una guía cobra saldo de la cartera de Mienvío: nunca la generes sin aprobación explícita del usuario en el chat.";
+  "Generar una guía cobra saldo de la cartera de Mienvío: nunca la generes sin aprobación explícita del usuario en el chat. " +
+  "Cuando la guía tiene número, el pedido se marca Completado en WooCommerce. Si la guía se hizo directo en Mienvío, regístrala con ligar_guia; " +
+  "completar_pedido marca un pedido como Completado sin guía (p. ej. entrega en mano).";
 
 type Rpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: any };
 

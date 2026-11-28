@@ -14,6 +14,7 @@ export interface Env {
   ORIGEN_JSON?: string;           // dirección de origen (JSON)
   PAQUETE_JSON?: string;          // caja estándar del Kraken Kit (JSON)
   NOTA_RASTREO_CLIENTE?: string;  // "si" para mandar el rastreo al cliente como nota del pedido
+  COMPLETAR_PEDIDO?: string;      // "si" para marcar el pedido como Completado en WooCommerce cuando ya tiene guía
 }
 
 export interface Direccion {
