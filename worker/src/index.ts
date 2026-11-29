@@ -38,6 +38,7 @@ async function agente(req: Request, env: Env, ruta: string): Promise<Response> {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    await db.asegurarEsquema(env);
     const url = new URL(req.url);
     const ruta = url.pathname.replace(/\/+$/, "") || "/";
     if (ruta.startsWith("/mcp/")) {
@@ -58,6 +59,7 @@ export default {
 
   async scheduled(_ev: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil((async () => {
+      await db.asegurarEsquema(env);
       for (const r of await db.enEspera(env)) {
         try { await sincronizarEnvio(env, r); } catch (e) { console.log("sync", r.shipment_id, String(e)); }
       }

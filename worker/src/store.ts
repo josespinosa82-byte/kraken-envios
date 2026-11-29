@@ -12,7 +12,24 @@ export interface RegistroEnvio {
   imprimir: boolean;
   impreso: boolean;
   nota_enviada: boolean;
+  /** Ya se marcó Completado en WooCommerce (o no se quiere marcar). */
+  completado: boolean;
   creado?: string;
+}
+
+/** Las guías hechas fuera del conector (directo en Mienvío) se guardan con este prefijo si no se conoce su shipment_id. */
+export const PREFIJO_EXTERNO = "externo:";
+export const esExterna = (r: RegistroEnvio) => String(r.shipment_id).startsWith(PREFIJO_EXTERNO);
+
+let esquemaListo = false;
+/** Agrega columnas nuevas a una base ya creada (D1 no tiene migraciones automáticas aquí). */
+export async function asegurarEsquema(env: Env): Promise<void> {
+  if (esquemaListo) return;
+  try {
+    await env.DB.prepare("ALTER TABLE envios ADD COLUMN completado INTEGER NOT NULL DEFAULT 0").run();
+  } catch { /* ya existe */ }
+  await env.DB.prepare("SELECT completado FROM envios LIMIT 0").run();
+  esquemaListo = true;
 }
 
 export interface TrabajoImpresion {
@@ -27,19 +44,20 @@ export interface TrabajoImpresion {
 }
 
 function aRegistro(r: any): RegistroEnvio {
-  return { ...r, imprimir: !!r.imprimir, impreso: !!r.impreso, nota_enviada: !!r.nota_enviada };
+  return { ...r, imprimir: !!r.imprimir, impreso: !!r.impreso, nota_enviada: !!r.nota_enviada, completado: !!r.completado };
 }
 
 export async function guardarEnvio(env: Env, r: RegistroEnvio): Promise<void> {
   await env.DB.prepare(
-    `INSERT INTO envios (pedido_id, shipment_id, paqueteria, costo, guia, rastreo_url, etiqueta_url, imprimir, impreso, nota_enviada, creado, actualizado)
-     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, datetime('now'), datetime('now'))
+    `INSERT INTO envios (pedido_id, shipment_id, paqueteria, costo, guia, rastreo_url, etiqueta_url, imprimir, impreso, nota_enviada, completado, creado, actualizado)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, datetime('now'), datetime('now'))
      ON CONFLICT(pedido_id) DO UPDATE SET shipment_id=?2, paqueteria=?3, costo=?4, guia=?5, rastreo_url=?6, etiqueta_url=?7,
-       imprimir=?8, impreso=?9, nota_enviada=?10, actualizado=datetime('now')`,
+       imprimir=?8, impreso=?9, nota_enviada=?10, completado=?11, actualizado=datetime('now')`,
   )
     .bind(
       String(r.pedido_id), String(r.shipment_id), r.paqueteria ?? null, r.costo == null ? null : String(r.costo),
       r.guia ?? null, r.rastreo_url ?? null, r.etiqueta_url ?? null, r.imprimir ? 1 : 0, r.impreso ? 1 : 0, r.nota_enviada ? 1 : 0,
+      r.completado ? 1 : 0,
     )
     .run();
 }
@@ -57,7 +75,7 @@ export async function envioPorShipment(env: Env, shipmentId: string | number): P
 /** Envíos pagados cuya guía todavía no llega (Mienvío la genera en un proceso aparte). */
 export async function enEspera(env: Env): Promise<RegistroEnvio[]> {
   const { results } = await env.DB.prepare(
-    `SELECT * FROM envios WHERE (etiqueta_url IS NULL OR guia IS NULL OR (nota_enviada = 0))
+    `SELECT * FROM envios WHERE (etiqueta_url IS NULL OR guia IS NULL OR nota_enviada = 0 OR completado = 0)
        AND creado > datetime('now', '-3 days') LIMIT 25`,
   ).all();
   return (results || []).map(aRegistro);

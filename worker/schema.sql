@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS envios (
   imprimir      INTEGER NOT NULL DEFAULT 1,
   impreso       INTEGER NOT NULL DEFAULT 0,
   nota_enviada  INTEGER NOT NULL DEFAULT 0,
+  completado    INTEGER NOT NULL DEFAULT 0,
   creado        TEXT NOT NULL,
   actualizado   TEXT NOT NULL
 );

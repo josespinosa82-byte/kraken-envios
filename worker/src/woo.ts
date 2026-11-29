@@ -37,6 +37,15 @@ export async function agregarNota(env: Env, id: number | string, nota: string, a
   });
 }
 
+/** Cambia el pedido a "Completado" en WooCommerce (WooCommerce le manda al cliente su correo de pedido completado). */
+export async function marcarCompletado(env: Env, id: number | string): Promise<string> {
+  const p = await woo(env, `/orders/${encodeURIComponent(String(id))}`, {
+    method: "PUT",
+    body: JSON.stringify({ status: "completed" }),
+  });
+  return p?.status || "completed";
+}
+
 /** Resumen corto de un pedido para mostrar en el chat. */
 export function resumenPedido(p: any) {
   const s = p.shipping || {};
